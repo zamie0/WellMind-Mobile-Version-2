@@ -78,7 +78,11 @@ android/app/src/main/java/com/zami/wellmind/
 ├── MainActivity.java        Registers HealthBridgePlugin
 ├── HealthBridgePlugin.kt    Capacitor plugin "HealthBridge"
 ├── PermissionsRationaleActivity.kt
-└── health/                  HealthConnectRepository, HealthSnapshotReader, HealthMetricsCalculator, permissions
+└── health/                  HealthRecordSource (testable boundary), HealthConnectRepository, HealthSnapshotReader,
+                             HealthMetricsCalculator, permissions
+android/app/src/test/…/health/  JVM tests with FakeHealthConnectClient (test-only synthetic records)
+e2e/                         Browser E2E (core/features specs) and on-device smoke test (android.mjs)
+scripts/gradle.mjs           JDK-21-checked Gradle wrapper
 ```
 
 ## Key flows
@@ -116,7 +120,7 @@ No network, no AI. Direct self-harm language always yields `crisis_escalation` (
 | State | Zustand 5 (+ persist) |
 | Native | @capacitor/core/android/app 8, @capacitor/local-notifications 8, androidx.health.connect 1.2.0-alpha02 |
 | Font | @fontsource-variable/dm-sans (bundled) |
-| Tooling | Vite 5, TypeScript 5.9 (non-strict), ESLint 9, Vitest 3 + Testing Library + jsdom |
+| Tooling | Vite 5, TypeScript 5.9 (non-strict), ESLint 9, Vitest 3 + Testing Library + jsdom, playwright-core (browser + Android E2E), JUnit + connect-testing (native) |
 
 Removed in this restoration: express, mongoose, socket.io(-client), concurrently, @capacitor/camera,
 @capacitor/push-notifications, @tanstack/react-query, zod, react-hook-form, recharts, embla-carousel,

@@ -1,5 +1,39 @@
 # Changelog
 
+## 2.1.1 — Android build and baseline verification (2026-11-28)
+
+### Added
+- `npm run e2e`: real-browser offline E2E suite in the repository (`e2e/`, playwright-core driving the installed
+  Chrome/Edge). Starts `vite preview` itself; 36 steps; fails on any external request.
+- `npm run e2e:android`: on-device offline smoke test of the debug APK (emulator or USB device). Uses Playwright's
+  Android WebView driver; covers native plugins, PIN after process restart, notifications, back button and the
+  Health Connect permission flow.
+- `npm run android:build` with `scripts/gradle.mjs`, which refuses non-21 JDKs and checks the SDK.
+- Smartwatch testing foundation (no behaviour change):
+  - `HealthRecordSource` interface in the native layer;
+  - `HealthDataProvider` + `provider.ts` in the web layer (test override is impossible outside test mode);
+  - test-only `FakeHealthConnectClient` (`connect-testing`) and a synthetic web provider;
+  - 15 JVM tests and 11 hook tests, including characterization tests for known smartwatch bugs.
+- Docs: Android toolchain setup, APK install and testing instructions, emulator results; smartwatch review
+  re-verified with test and emulator evidence; brand-independent Health Connect roadmap; security note for the
+  archived audit.
+
+### Fixed
+- `android/gradle.properties` hardcoded a JDK path from another machine (`org.gradle.java.home`), which broke the
+  Android build everywhere else.
+- `android/local.properties` was still tracked. **Correction:** 2.1.0 claimed it had been untracked; a commit
+  split had re-added it. It is now untracked. Its content (an SDK path) was already public before.
+- Smartwatch tutorial no longer names specific brands.
+
+### Removed
+- Capacitor template tests (`com.getcapacitor.myapp.Example*Test`), which tested nothing.
+
+### Verified (see docs/TESTING_AND_ISSUES.md)
+- Debug APK builds with JDK 21 / Gradle 8.14.3 / AGP 8.13.0 (22 MB). Merged manifest, permissions, plugins and
+  Health Connect classes inspected.
+- Emulator (Android 16 / API 36, airplane mode): 16/16. Health Connect read path returns real, empty data;
+  **SW-03 reproduced**. Not yet tested on a physical phone or wearable.
+
 ## 2.1.0 — Offline restoration (2026-11-28)
 
 WellMind V2 now runs fully offline as an Android app. The online backend (Render), MongoDB, Azure
@@ -47,7 +81,7 @@ OpenAI and Firebase are no longer required.
   @capacitor/push-notifications, @tanstack/react-query, zod, react-hook-form, @hookform/resolvers, recharts,
   embla-carousel-react, cmdk, vaul, react-resizable-panels, 21 @radix-ui packages.
 - Android: camera, microphone and storage permissions; cleartext traffic; backup (now disabled); unused
-  google-services classpath. `android/local.properties` untracked.
+  google-services classpath. `android/local.properties` untracked (incorrect: actually done in 2.1.1).
 
 ### Changed
 - Source reorganised into `app/`, `pages/`, `features/`, `components/`, `stores/`, `services/`, `native/`,

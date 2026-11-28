@@ -19,8 +19,8 @@ account, no server, no API keys and no `.env` file.
 | Virtual pet, coins, badges, achievements | ✅ Implemented (unchanged) | Some badge counters never increase (known issue). |
 | Insights, mood prediction | ✅ Implemented (unchanged) | Prediction "confidence" is a fixed heuristic (known issue). |
 | MindBuddy chat | ✅ Offline, rule-based | On-device emotion/risk detection plus **pre-written** replies. The chat says it is **not AI and not a counselor**. Crisis language always shows helplines. |
-| Local notifications | ✅ Implemented | Native daily check-in reminder scheduled on the device (Android). In-app reminders while the app is open. **Not tested on a device.** |
-| Smartwatch (Health Connect) | ⚠️ Preserved, unreliable | Reads real Health Connect data. Accuracy issues are documented in [SMARTWATCH_INTEGRATION_REVIEW.md](SMARTWATCH_INTEGRATION_REVIEW.md). **Not tested on a device.** |
+| Local notifications | ✅ Implemented | Native daily check-in reminder scheduled on the device (Android). In-app reminders while the app is open. Scheduling verified on the Android 16 emulator; multi-day delivery and a physical phone not yet tested. Reminder toggles do not request permission yet (ISS-18). |
+| Smartwatch (Health Connect) | ⚠️ Preserved, unreliable | Reads real Health Connect data. Accuracy issues are documented in [SMARTWATCH_INTEGRATION_REVIEW.md](SMARTWATCH_INTEGRATION_REVIEW.md). Permission flow and (empty) reads verified on the Android 16 emulator; no physical phone or wearable tested yet. |
 | Crisis support directory | ✅ Implemented | Malaysian 24-hour lines, `tel:` links. Shown on the Support tab. |
 | Community / events / volunteering / mentorship / programs / resources | ⚠️ Local lists only | Hard-coded catalogues. "Save" keeps a private bookmark; messages state that **nothing is sent or registered**. |
 | Online counselor chat, voice/video calls, appointment booking | ⛔ Disabled (removed) | Required the retired backend. The Support tab explains this. Code is recoverable from commit `b4f09fb`. |
