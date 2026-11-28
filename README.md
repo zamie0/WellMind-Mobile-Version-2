@@ -1,165 +1,74 @@
-# WellMind
+# WellMind — Offline Edition (V2.1)
 
-WellMind is a mobile-first preventive mental wellness application designed to support users with emotional awareness, calming tools, self-reflection, and access to counselor-guided support. The platform combines a polished wellness experience for users with a dedicated counselor experience for support professionals.
+WellMind is a mobile mental-wellness companion for university students. This edition runs **fully
+offline** as an Android app (Capacitor). There is no account, no server, no API key and no cloud service.
+All data stays on the device, separated per local profile.
 
-## What the app provides
+> WellMind is a self-help and awareness tool. It is **not** a substitute for professional diagnosis,
+> treatment or emergency care. In Malaysia: Befrienders 03-7627 2929 · Talian Kasih 15999 · Emergency 999.
 
-WellMind is not a replacement for professional diagnosis or therapy. Instead, it is a supportive, prevention-focused tool that helps users:
+## Features
 
-- track mood and emotional patterns
-- access guided breathing, grounding, and relaxation activities
-- complete self-assessments for stress, burnout, anxiety, and depression-related wellbeing signals
-- use a dedicated MindBuddy companion for reflective conversations and wellness suggestions
-- explore resources such as community support, volunteering, events, mentorship, and programs
-- connect with counselors through anonymous support chat and appointment-based conversations
-- receive reminders and mobile notifications for check-ins and support flows
+| | Status |
+|---|---|
+| Local profiles with optional 6-digit PIN, per-profile data isolation | ✅ |
+| Mood check-ins, history, streak, insights | ✅ |
+| Journal | ✅ |
+| Self-assessments: PHQ-9, GAD-7, PSS-4 (with crisis guidance) | ✅ |
+| 9 guided mindfulness exercises, panic support, 16 relax games, ambient sounds | ✅ |
+| Virtual pet, Calm Coins, badges, weekly wellness plan | ✅ (some badges cannot be earned yet) |
+| MindBuddy chat, **offline, rule-based, pre-written replies (not AI)** | ✅ |
+| Local daily reminder notifications | ✅ (device test pending) |
+| Smartwatch data via Android Health Connect | ⚠️ Works, with known accuracy issues (device test pending) |
+| Community / events / mentorship / volunteering catalogues | ⚠️ Static lists, private bookmarks only |
+| Online counselor chat, calls, appointment booking | ⛔ Disabled in the offline edition |
 
-## Core product experience
+Details: [docs/OFFLINE_MODE.md](docs/OFFLINE_MODE.md).
 
-### User experience
-- onboarding and account setup with role-based authentication
-- PIN-protected access for privacy and session security
-- home dashboard with mood logging, affirmations, daily suggestions, and panic support
-- wellness modules for mindfulness, journaling, and calming activities
-- emotion insights and personalized wellness planning
-- counselor support and community resource navigation
+## Quick start
 
-### Counselor experience
-- counselor account login and dashboard access
-- counselor chat and support workflows
-- availability and appointment coordination
-- real-time communication features through Socket.IO
+```bash
+npm ci
+npm run dev          # http://localhost:8080 (use localhost, not the LAN URL)
+npm run check        # typecheck + lint + tests + production build
+```
 
-## Architecture overview
+### Android
 
-The project is a full-stack mobile application with a React frontend, an Express API, and a Capacitor Android layer.
+```bash
+npm run android:sync           # build web bundle + npx cap sync android
+cd android && ./gradlew assembleDebug    # Windows: .\gradlew.bat assembleDebug
+```
 
-### Frontend
-- Vite + React + TypeScript
-- Tailwind CSS and shadcn-style UI components
-- Framer Motion for transitions and UI polish
-- Zustand for app state and React Query for data-driven flows
+Requires JDK 21 and Android SDK 36. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-### Backend API
-- Express server in the api folder
-- REST routes for users, counselors, chat, appointments, and notifications
-- Socket.IO for real-time presence, messaging, and call signaling
-- MongoDB via Mongoose models in the api/models folder
+## Project status (2026-11-28)
 
-### Mobile packaging
-- Capacitor configuration for Android deployment
-- native permission and notification integration
-- Android build output generated under android/app/build/outputs
+- Typecheck ✅ · Lint ✅ (0 errors) · 48 automated tests ✅ · Production build ✅ · `cap sync` ✅
+- Real-browser offline run: 43 scenario steps ✅, 0 external requests.
+- **Android Gradle build and on-device testing have not been performed yet** (no SDK/JDK/device available).
+- Smartwatch integration has confirmed bugs (double counting, pagination, all-or-nothing permissions). It is the
+  top priority for the next phase.
 
-## Project structure
+See [docs/TESTING_AND_ISSUES.md](docs/TESTING_AND_ISSUES.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
 
-- src/ – main frontend application code
-  - components/ – reusable UI and feature modules
-  - pages/ – auth, onboarding, and route-level screens
-  - hooks/ – custom React hooks for mobile permissions, encryption, calls, and notifications
-  - lib/ – API clients, chat logic, scheduling, and notification utilities
-  - stores/ – Zustand state stores for auth, wellness, chat, and settings
-- api/ – Express server and backend routes/models
-- android/ – Capacitor Android project
-- public/ – static assets
+## Documentation
+
+| Document | Content |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Structure, data flow, technology |
+| [docs/OFFLINE_MODE.md](docs/OFFLINE_MODE.md) | Feature status, storage, security model |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Setup, scripts, Android build |
+| [docs/SMARTWATCH_INTEGRATION_REVIEW.md](docs/SMARTWATCH_INTEGRATION_REVIEW.md) | Health Connect review, bugs, device checklist |
+| [docs/TESTING_AND_ISSUES.md](docs/TESTING_AND_ISSUES.md) | Test results, issue register |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Next phases |
+| [CHANGELOG.md](CHANGELOG.md) | Version history |
+| [docs/archive/](docs/archive/) | Historical analysis of the former online version |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Licences |
 
 ## Tech stack
-
-- React 18
-- TypeScript
-- Vite
-- Tailwind CSS
-- shadcn/ui-inspired component system
-- Zustand
-- React Query
-- Express
-- Socket.IO
-- Mongoose
-- Capacitor
-- Android Gradle build
-
-## Getting started
-
-### Prerequisites
-- Node.js and npm
-- Android SDK tools if you want to build the mobile APK
-
-### Install dependencies
-
-```bash
-npm install
-```
-
-### Run the app locally
-
-The project includes a combined development script that starts the frontend and API together:
-
-```bash
-npm run dev
-```
-
-This will launch:
-- the Vite frontend on http://localhost:5173
-- the backend API on http://localhost:5001
-
-If you want to run the API alone:
-
-```bash
-npm run api
-```
-
-### Environment variables
-
-The frontend can be pointed at a different API host with:
-
-```bash
-$env:VITE_API_URL="https://your-api-url"
-```
-
-The backend reads environment values such as PORT and CLIENT_ORIGIN through the api environment setup.
-
-## Build for Android
-
-### Debug APK
-
-```bash
-npm run build
-npx cap sync android
-cd android
-```
-
-On Windows:
-
-```powershell
-.\gradlew.bat assembleDebug
-```
-
-On macOS or Linux:
-
-```bash
-./gradlew assembleDebug
-```
-
-The debug APK will be generated at:
-- android/app/build/outputs/apk/debug/app-debug.apk
-
-### Release APK
-
-```powershell
-.\gradlew.bat assembleRelease
-```
-
-Release output is placed under:
-- android/app/build/outputs/apk/release/
-
-## Ethical and safety note
-
-WellMind is intended for emotional awareness, prevention, reflection, and supportive engagement. It is not a substitute for professional diagnosis or emergency mental health care. Users in crisis should seek immediate help from qualified professionals or emergency services.
+React 18 · TypeScript · Vite 5 · Tailwind CSS · Zustand · Framer Motion · Capacitor 8 (Android) · Kotlin
+Health Connect bridge · Vitest + Testing Library.
 
 ## Project context
-
-This project was developed as an academic mobile wellness platform and is intended for educational and prototype use.
-
-## License
-
-This project is intended for academic and educational purposes under the course context of the WellMind development work.
+Developed as an academic mobile wellness project. Intended for educational and prototype use.
