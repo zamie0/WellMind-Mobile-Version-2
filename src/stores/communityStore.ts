@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { scopedStateStorage } from '@/services/storage/profileStorage';
 
 interface CommunityState {
   joinedCommunities: string[];
@@ -23,9 +24,11 @@ export const useCommunityStore = create<CommunityState>()(
       toggle: (key, id) => {
         const list = get()[key] as string[];
         const next = list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
-        set({ [key]: next } as any);
+        set({ [key]: next } as Partial<CommunityState>);
       },
     }),
-    { name: 'wellmind-community' }
+    { name: 'wellmind-community',
+      storage: createJSONStorage(() => scopedStateStorage),
+      skipHydration: true }
   )
 );

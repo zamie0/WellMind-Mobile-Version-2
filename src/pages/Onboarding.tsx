@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useWellMindStore } from '@/stores/wellmindStore';
-import { useAuthStore } from '@/stores/authStore';
+import { useActiveProfile, useProfileStore } from '@/stores/profileStore';
 import { Heart, Shield, Sparkles, ArrowRight, Leaf } from 'lucide-react';
 
 const slides = [
@@ -19,7 +19,7 @@ const slides = [
     icon: Shield,
     title: 'Your Privacy Matters',
     description:
-      'All your data stays on your device. We never share your personal information. This is your private journey.',
+      'This offline edition keeps your profile and wellness data on this device only. Nothing is sent to a server.',
     accent: '#39a89b',
     accentBg: 'rgba(57,168,155,0.1)',
     accentLight: 'rgba(57,168,155,0.06)',
@@ -37,14 +37,13 @@ const slides = [
 
 export const Onboarding = () => {
   const [step, setStep] = useState(0);
-  const [name, setName] = useState('');
+  const profile = useActiveProfile();
+  const [name, setName] = useState(profile?.name ?? '');
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const navigate = useNavigate();
   const completeOnboarding = useWellMindStore((s) => s.completeOnboarding);
-  const currentUser = useAuthStore((s) => s.getCurrentUser());
-  const updateCurrentUserProfile = useAuthStore((s) => s.updateCurrentUserProfile);
-  const saveCurrentUserProfile = useAuthStore((s) => s.saveCurrentUserProfile);
+  const updateProfile = useProfileStore((s) => s.updateProfile);
 
   const handleNext = () => {
     if (step < slides.length - 1) setStep(step + 1);
@@ -57,19 +56,9 @@ export const Onboarding = () => {
     const cleanName = name.trim();
 
     setIsSaving(true);
-    const result = currentUser
-      ? await saveCurrentUserProfile({ name: cleanName, onboardingCompleted: true })
-      : { success: true };
+    completeOnboarding(cleanName, profile?.id);
+    updateProfile({ name: cleanName, onboardingCompleted: true });
     setIsSaving(false);
-
-    if (!result.success) {
-      setError(result.error || 'Unable to save your profile');
-      return;
-    }
-
-    const savedUser = result.user || currentUser;
-    updateCurrentUserProfile({ name: cleanName, onboardingCompleted: true });
-    completeOnboarding(savedUser?.name || cleanName, savedUser?.id || currentUser?.id, savedUser?.email || currentUser?.email);
     navigate('/');
   };
 

@@ -1,5 +1,7 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { createId } from '@/lib/id';
+import { scopedStateStorage } from '@/services/storage/profileStorage';
 import type { 
   Emotion, MoodEntry, UserProfile, VirtualPet, PetMood, BadgeId, 
   PetSkin, PetAccessory, WeeklyPlan, DailyTask, MoodPrediction, JournalEntry, HealingGoal 
@@ -258,7 +260,7 @@ export const useWellMindStore = create<WellMindState>()(
       completeOnboarding: (name, userId, email) => {
         set({
           user: {
-            id: userId || crypto.randomUUID(),
+            id: userId || createId(),
             name,
             email,
             notificationsEnabled: true,
@@ -273,7 +275,7 @@ export const useWellMindStore = create<WellMindState>()(
 
       addMoodEntry: (emotion, note, triggers) => {
         const entry: MoodEntry = {
-          id: crypto.randomUUID(),
+          id: createId(),
           emotion,
           note,
           triggers,
@@ -294,12 +296,14 @@ export const useWellMindStore = create<WellMindState>()(
           set((state) => ({ weekendCheckIns: state.weekendCheckIns + 1 }));
         }
         
+        // Update the streak BEFORE recording this check-in: updateStreak compares against the
+        // previous lastCheckIn (previously it ran afterwards and always saw a 0-day gap).
+        get().updateStreak();
+
         set((state) => ({
           moodEntries: [entry, ...state.moodEntries],
           lastCheckIn: new Date(),
         }));
-        
-        get().updateStreak();
         get().addCoins(10);
         get().updatePetStats();
         get().addPetExperience(15);
@@ -328,7 +332,7 @@ export const useWellMindStore = create<WellMindState>()(
       // Journal Actions
       addJournalEntry: (content, linkedMoodId, linkedEmotion) => {
         const entry: JournalEntry = {
-          id: crypto.randomUUID(),
+          id: createId(),
           content,
           linkedMoodId,
           linkedEmotion,
@@ -367,12 +371,14 @@ export const useWellMindStore = create<WellMindState>()(
           return;
         }
 
-        const lastDate = new Date(lastCheckIn);
-        const diffDays = Math.floor(
-          (now.getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24)
+        // Compare local calendar days, not elapsed 24h periods.
+        const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        const diffDays = Math.round(
+          (startOfDay(now) - startOfDay(new Date(lastCheckIn))) / (1000 * 60 * 60 * 24)
         );
 
-        if (diffDays === 0) {
+        if (diffDays <= 0) {
+          if (safeStreak === 0) set({ currentStreak: 1 });
           return;
         } else if (diffDays === 1) {
           set({ currentStreak: safeStreak + 1 });
@@ -857,7 +863,7 @@ export const useWellMindStore = create<WellMindState>()(
 
         set({
           weeklyPlan: {
-            id: crypto.randomUUID(),
+            id: createId(),
             weekStart: today,
             tasks,
             generatedAt: new Date(),
@@ -970,7 +976,10 @@ export const useWellMindStore = create<WellMindState>()(
     }),
     {
       name: 'wellmind-storage',
+      storage: createJSONStorage(() => scopedStateStorage),
+      skipHydration: true,
       version: 2,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- legacy persisted shape is untyped
       migrate: (persistedState: any, version: number) => {
         // Migration function to ensure data integrity
         if (version === 0 || version === 1) {

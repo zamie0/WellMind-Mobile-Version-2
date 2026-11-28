@@ -1,280 +1,106 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { Camera } from '@capacitor/camera';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
-export type PermissionType =
-  | 'camera'
-  | 'microphone'
-  | 'notifications'
-  | 'storage'
-  | 'photos';
+/**
+ * Runtime permissions used by the offline app. Camera / microphone / photos were only needed
+ * for the removed online counselor calls and chat attachments.
+ */
+export type PermissionType = 'notifications';
+
+type PermissionState = 'granted' | 'denied' | 'prompt';
 
 export interface PermissionStatus {
-  camera: 'granted' | 'denied' | 'prompt';
-  microphone: 'granted' | 'denied' | 'prompt';
-  notifications: 'granted' | 'denied' | 'prompt';
-  storage: 'granted' | 'denied' | 'prompt';
-  photos: 'granted' | 'denied' | 'prompt';
+  notifications: PermissionState;
 }
 
 const PERMISSION_STATUS_KEY = 'wellmind_permissions_requested';
 
-const normalizePermissionState = (
-  state:
-    | 'granted'
-    | 'denied'
-    | 'prompt'
-    | 'prompt-with-rationale'
-    | 'limited'
-    | undefined,
-): 'granted' | 'denied' | 'prompt' => {
-  if (state === 'prompt-with-rationale' || state === undefined) {
-    return 'prompt';
-  }
-  if (state === 'limited') {
-    return 'granted';
-  }
-  return state;
+const normalize = (state: string | undefined): PermissionState => {
+  if (state === 'granted') return 'granted';
+  if (state === 'denied') return 'denied';
+  return 'prompt';
 };
 
-const normalizeNotificationPermission = (permission: NotificationPermission): 'granted' | 'denied' | 'prompt' => {
-  if (permission === 'default') {
-    return 'prompt';
+const checkNotifications = async (): Promise<PermissionState> => {
+  if (Capacitor.isNativePlatform()) {
+    const result = await LocalNotifications.checkPermissions();
+    return normalize(result.display);
   }
-  return permission;
+  if (typeof window === 'undefined' || !('Notification' in window)) return 'denied';
+  return Notification.permission === 'default' ? 'prompt' : normalize(Notification.permission);
 };
 
-const verifyLocalStorageAccess = () => {
-  try {
-    const key = 'wellmind_storage_permission_test';
-    localStorage.setItem(key, 'ok');
-    localStorage.removeItem(key);
-    return 'granted' as const;
-  } catch {
-    return 'denied' as const;
+const requestNotifications = async (): Promise<PermissionState> => {
+  if (Capacitor.isNativePlatform()) {
+    const result = await LocalNotifications.requestPermissions();
+    return normalize(result.display);
   }
-};
-
-const requestNotificationPermission = async () => {
-  if (!('Notification' in window)) {
-    return 'denied' as const;
-  }
-
+  if (typeof window === 'undefined' || !('Notification' in window)) return 'denied';
   if (Notification.permission === 'default') {
-    const permission = await Notification.requestPermission();
-    return normalizeNotificationPermission(permission);
+    return normalize(await Notification.requestPermission());
   }
-
-  return normalizeNotificationPermission(Notification.permission);
+  return normalize(Notification.permission);
 };
 
 export const useAppPermissions = () => {
-  const [permissions, setPermissions] = useState<PermissionStatus>({
-    camera: 'prompt',
-    microphone: 'prompt',
-    notifications: 'prompt',
-    storage: 'prompt',
-    photos: 'prompt',
-  });
-
+  const [permissions, setPermissions] = useState<PermissionStatus>({ notifications: 'prompt' });
   const [isFirstLaunch, setIsFirstLaunch] = useState(false);
-  const isNative = Capacitor.isNativePlatform();
 
-  // Check if this is first launch
   useEffect(() => {
-    const hasRequested = localStorage.getItem(PERMISSION_STATUS_KEY);
-    if (!hasRequested && isNative) {
-      setIsFirstLaunch(true);
+    let cancelled = false;
+    const init = async () => {
+      let alreadyAsked = false;
+      try {
+        alreadyAsked = localStorage.getItem(PERMISSION_STATUS_KEY) === 'true';
+      } catch {
+        alreadyAsked = true;
+      }
+      try {
+        const notifications = await checkNotifications();
+        if (cancelled) return;
+        setPermissions({ notifications });
+        setIsFirstLaunch(!alreadyAsked && notifications === 'prompt');
+      } catch {
+        if (!cancelled) setIsFirstLaunch(false);
+      }
+    };
+    void init();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const requestPermissions = useCallback(async (types: PermissionType[] = ['notifications']) => {
+    const next: PermissionStatus = { ...permissions };
+    if (types.includes('notifications')) {
+      try {
+        next.notifications = await requestNotifications();
+      } catch {
+        next.notifications = 'denied';
+      }
     }
-  }, [isNative]);
-
-  const checkPermission = useCallback(
-    async (type: PermissionType): Promise<'granted' | 'denied' | 'prompt'> => {
-      // For native Android/iOS
-      if (isNative) {
-        if (type === 'camera') {
-          try {
-            const result = await Camera.checkPermissions();
-            return normalizePermissionState(result.camera);
-          } catch (error) {
-            console.error('Failed to check camera permission:', error);
-            return 'prompt';
-          }
-        }
-
-        if (type === 'microphone') {
-          try {
-            if (navigator.permissions) {
-              const status = await navigator.permissions.query({ name: 'microphone' as PermissionName });
-              return status.state === 'granted'
-                ? 'granted'
-                : status.state === 'denied'
-                ? 'denied'
-                : 'prompt';
-            }
-          } catch (error) {
-            console.error('Failed to check microphone permission:', error);
-          }
-          return 'prompt';
-        }
-
-        if (type === 'notifications') {
-          return 'Notification' in window
-            ? normalizeNotificationPermission(Notification.permission)
-            : 'denied';
-        }
-
-        if (type === 'photos') {
-          try {
-            const result = await Camera.checkPermissions();
-            return normalizePermissionState(result.photos);
-          } catch (error) {
-            console.error('Failed to check photos permission:', error);
-            return 'prompt';
-          }
-        }
-
-        if (type === 'storage') {
-          return verifyLocalStorageAccess();
-        }
-
-        return 'prompt';
-      }
-
-      // For web
-      if (type === 'notifications') {
-        return 'Notification' in window
-          ? normalizeNotificationPermission(Notification.permission)
-          : 'denied';
-      }
-
-      if (type === 'camera' || type === 'microphone') {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            audio: type === 'microphone',
-            video: type === 'camera',
-          });
-          stream.getTracks().forEach((track) => track.stop());
-          return 'granted';
-        } catch (error) {
-          if ((error as DOMException).name === 'NotAllowedError') {
-            return 'denied';
-          }
-          return 'prompt';
-        }
-      }
-
-      if (type === 'storage') {
-        return verifyLocalStorageAccess();
-      }
-
-      if (type === 'photos') {
-        return 'prompt';
-      }
-
-      return 'prompt';
-    },
-    [isNative],
-  );
-
-  const requestPermissions = useCallback(
-    async (types: PermissionType[] = ['camera', 'microphone', 'notifications']) => {
-      const results: Partial<PermissionStatus> = {};
-
-      if (isNative) {
-        // Native Android/iOS permissions
-        try {
-          for (const type of types) {
-            if (type === 'camera') {
-              try {
-                const result = await Camera.requestPermissions({
-                  permissions: ['camera', 'photos'],
-                });
-                results.camera = normalizePermissionState(result.camera);
-                results.photos = normalizePermissionState(result.photos);
-              } catch (error) {
-                console.error('Failed to request camera permissions:', error);
-                results.camera = 'denied';
-                results.photos = 'denied';
-              }
-            } else if (type === 'microphone') {
-              try {
-                if (navigator.mediaDevices?.getUserMedia) {
-                  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                  stream.getTracks().forEach((track) => track.stop());
-                  results.microphone = 'granted';
-                } else {
-                  results.microphone = 'prompt';
-                }
-              } catch (error) {
-                results.microphone = (error as DOMException).name === 'NotAllowedError' ? 'denied' : 'prompt';
-              }
-            } else if (type === 'notifications') {
-              results.notifications = await requestNotificationPermission();
-            } else if (type === 'photos') {
-              try {
-                const result = await Camera.requestPermissions({
-                  permissions: ['photos'],
-                });
-                results.photos = normalizePermissionState(result.photos);
-              } catch (error) {
-                console.error('Failed to request photos permission:', error);
-                results.photos = 'denied';
-              }
-            } else if (type === 'storage') {
-              results.storage = verifyLocalStorageAccess();
-            } else {
-              results[type] = 'granted';
-            }
-          }
-        } catch (error) {
-          console.error('Failed to request native permissions:', error);
-        }
-      } else {
-        // Web permissions
-        for (const type of types) {
-          try {
-            if (type === 'notifications') {
-              results.notifications = await requestNotificationPermission();
-            } else if (type === 'camera') {
-              const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-              stream.getTracks().forEach((track) => track.stop());
-              results[type] = 'granted';
-            } else if (type === 'microphone') {
-              const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-              stream.getTracks().forEach((track) => track.stop());
-              results[type] = 'granted';
-            } else if (type === 'storage') {
-              results.storage = verifyLocalStorageAccess();
-            } else if (type === 'photos') {
-              const input = document.createElement('input');
-              input.type = 'file';
-              input.accept = 'image/*';
-              results.photos = input.accept === 'image/*' ? 'granted' : 'denied';
-            } else {
-              results[type] = 'granted';
-            }
-          } catch (error) {
-            results[type] = (error as DOMException).name === 'NotAllowedError' ? 'denied' : 'prompt';
-          }
-        }
-      }
-
-      setPermissions((prev) => ({ ...prev, ...results }));
+    setPermissions(next);
+    try {
       localStorage.setItem(PERMISSION_STATUS_KEY, 'true');
-      setIsFirstLaunch(false);
+    } catch {
+      // ignore
+    }
+    setIsFirstLaunch(false);
+    return next;
+  }, [permissions]);
 
-      return results as PermissionStatus;
-    },
-    [isNative],
-  );
+  /** "Skip for now" / close: remember the choice so the prompt does not reappear every launch. */
+  const dismiss = useCallback(() => {
+    try {
+      localStorage.setItem(PERMISSION_STATUS_KEY, 'true');
+    } catch {
+      // ignore
+    }
+    setIsFirstLaunch(false);
+  }, []);
 
-  return {
-    permissions,
-    isFirstLaunch,
-    checkPermission,
-    requestPermissions,
-  };
+  return { permissions, isFirstLaunch, requestPermissions, dismiss };
 };
 
 export default useAppPermissions;

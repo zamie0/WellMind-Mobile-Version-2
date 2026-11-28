@@ -8,9 +8,9 @@ export default tseslint.config(
   {
     ignores: [
       "dist",
-      ".next",
-      "android/.next",
+      "coverage",
       "node_modules",
+      "android",
     ],
   },
   {

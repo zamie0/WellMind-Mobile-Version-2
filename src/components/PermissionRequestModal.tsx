@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Camera, Mic, Bell, HardDrive, Image, X, Check } from 'lucide-react';
+import { Bell, X, Check } from 'lucide-react';
 import { useState } from 'react';
 import type { PermissionType } from '@/hooks/useAppPermissions';
 
@@ -18,44 +18,12 @@ const PERMISSIONS_LIST: Array<{
   bg: string;
 }> = [
   {
-    type: 'camera',
-    label: 'Camera',
-    description: 'Video calls with counselors',
-    icon: <Camera className="h-5 w-5" />,
-    accent: '#e8735a',
-    bg: 'rgba(232,115,90,0.10)',
-  },
-  {
-    type: 'microphone',
-    label: 'Microphone',
-    description: 'Audio calls & consultations',
-    icon: <Mic className="h-5 w-5" />,
-    accent: '#4a90a4',
-    bg: 'rgba(74,144,164,0.10)',
-  },
-  {
     type: 'notifications',
     label: 'Notifications',
-    description: 'Appointment & message alerts',
+    description: 'Optional daily check-in reminders (stays on your device)',
     icon: <Bell className="h-5 w-5" />,
     accent: '#6bab9e',
     bg: 'rgba(107,171,158,0.10)',
-  },
-  {
-    type: 'storage',
-    label: 'Storage',
-    description: 'Offline access and saved app data',
-    icon: <HardDrive className="h-5 w-5" />,
-    accent: '#c97d1a',
-    bg: 'rgba(201,125,26,0.10)',
-  },
-  {
-    type: 'photos',
-    label: 'Photos',
-    description: 'Share images in counselor chats',
-    icon: <Image className="h-5 w-5" />,
-    accent: '#39a89b',
-    bg: 'rgba(57,168,155,0.10)',
   },
 ];
 
@@ -71,7 +39,8 @@ export const PermissionRequestModal = ({
 
   const toggle = (type: PermissionType) => {
     const next = new Set(selected);
-    next.has(type) ? next.delete(type) : next.add(type);
+    if (next.has(type)) next.delete(type);
+    else next.add(type);
     setSelected(next);
   };
 

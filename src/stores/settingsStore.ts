@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { scopedStateStorage } from '@/services/storage/profileStorage';
 import type { NotificationSettings, PrivacySettings } from '@/types/wellmind';
 
 interface SettingsState {
@@ -55,6 +56,8 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'wellmind-settings',
+      storage: createJSONStorage(() => scopedStateStorage),
+      skipHydration: true,
     }
   )
 );

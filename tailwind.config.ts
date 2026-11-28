@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import tailwindcssAnimate from "tailwindcss-animate";
 
 export default {
   darkMode: ["class"],
@@ -18,7 +19,7 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["DM Sans", "system-ui", "sans-serif"],
+        sans: ["DM Sans Variable", "DM Sans", "system-ui", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -68,14 +69,41 @@ export default {
           ring: "hsl(var(--sidebar-ring))",
         },
         // WellMind custom colors
+        // Numeric shades were referenced by the auth/PIN screens but never defined, so those
+        // classes produced no CSS. The scales below are derived from the --sage / --coral hues.
         sage: {
           DEFAULT: "hsl(var(--sage))",
           light: "hsl(var(--sage-light))",
           dark: "hsl(var(--sage-dark))",
+          50: "hsl(160 40% 97%)",
+          100: "hsl(160 40% 92%)",
+          200: "hsl(160 35% 82%)",
+          300: "hsl(160 33% 70%)",
+          400: "hsl(160 33% 57%)",
+          500: "hsl(160 35% 45%)",
+          600: "hsl(160 37% 37%)",
+          700: "hsl(160 38% 29%)",
+          800: "hsl(162 38% 21%)",
+          900: "hsl(165 38% 14%)",
         },
         coral: {
           DEFAULT: "hsl(var(--coral))",
           light: "hsl(var(--coral-light))",
+          50: "hsl(20 80% 97%)",
+          100: "hsl(20 80% 93%)",
+          200: "hsl(20 82% 85%)",
+          300: "hsl(20 84% 78%)",
+          400: "hsl(18 80% 68%)",
+          500: "hsl(14 75% 60%)",
+          600: "hsl(12 68% 50%)",
+          700: "hsl(12 68% 40%)",
+          800: "hsl(12 65% 31%)",
+          900: "hsl(12 60% 23%)",
+        },
+        cream: {
+          50: "hsl(45 40% 99%)",
+          100: "hsl(45 35% 96%)",
+          200: "hsl(42 32% 90%)",
         },
         sky: {
           DEFAULT: "hsl(var(--sky))",
@@ -153,5 +181,5 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [tailwindcssAnimate],
 } satisfies Config;

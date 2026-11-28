@@ -1,6 +1,7 @@
 import { create } from 'zustand/react';
-import { persist } from 'zustand/middleware';
-import type { EmotionLabel } from '@/lib/azureOpenAI';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { scopedStateStorage } from '@/services/storage/profileStorage';
+import type { EmotionLabel } from '@/services/mindbuddy/emotionDetection';
 
 export interface MindBuddyMessage {
   id: string;
@@ -41,6 +42,8 @@ export const useMindBuddyChatStore = create<MindBuddyChatState>()(
     }),
     {
       name: 'wellmind-mindbuddy-chat',
+      storage: createJSONStorage(() => scopedStateStorage),
+      skipHydration: true,
     }
   )
 );
