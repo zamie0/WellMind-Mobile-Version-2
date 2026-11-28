@@ -1,7 +1,7 @@
 {
   "name": "wellmind",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.1.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,7 +14,11 @@
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
     "android:sync": "npm run build && npx cap sync android",
-    "android:open": "npx cap open android"
+    "android:open": "npx cap open android",
+    "e2e": "npm run build && node e2e/run.mjs",
+    "e2e:only": "node e2e/run.mjs",
+    "android:build": "npm run android:sync && node scripts/gradle.mjs assembleDebug",
+    "e2e:android": "node e2e/android.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.0.0",
@@ -62,6 +66,7 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
     "jsdom": "^26.1.0",
+    "playwright-core": "^1.65.1",
     "postcss": "^8.5.6",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.3",

@@ -54,3 +54,9 @@ android/app/src/main/assets/public/
 **/outputs/
 *.apk
 *.aab
+
+# E2E artefacts
+e2e/output/
+
+# Gradle logs
+.gradle-build.log
