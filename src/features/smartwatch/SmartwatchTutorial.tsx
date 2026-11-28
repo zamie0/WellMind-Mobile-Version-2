@@ -14,7 +14,7 @@ const steps = [
   {
     icon: Watch,
     title: 'Pair your watch',
-    description: 'Connect your Samsung, Wear OS, or compatible device to its companion app first.',
+    description: 'Pair your watch or fitness tracker with its own app first. Any app that supports Android Health Connect works.',
   },
   {
     icon: HeartPulse,

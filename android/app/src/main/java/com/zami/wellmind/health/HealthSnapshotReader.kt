@@ -9,7 +9,7 @@ object HealthSnapshotReader {
 
     fun periodToDays(period: String?): Int = HealthMetricsCalculator.periodToDays(period)
 
-    suspend fun readSnapshot(repository: HealthConnectRepository, periodDays: Int): JSObject {
+    suspend fun readSnapshot(repository: HealthRecordSource, periodDays: Int): JSObject {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         val (rangeStart, rangeEnd) = HealthMetricsCalculator.dayRange(periodDays)
@@ -74,7 +74,7 @@ object HealthSnapshotReader {
         return HealthMetricsCalculator.aggregatePeriodMetrics(days, periodDays)
     }
 
-    suspend fun readHistory(repository: HealthConnectRepository, historyDays: Int): JSObject {
+    suspend fun readHistory(repository: HealthRecordSource, historyDays: Int): JSObject {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         val days = historyDays.coerceIn(1, 30)

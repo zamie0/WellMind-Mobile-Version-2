@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { healthConnectClient } from '@/native/health-connect/healthConnectClient';
+import { getHealthProvider } from '@/native/health-connect/provider';
 import type { HealthInsightPeriod, HealthSnapshot } from '@/native/health-connect/types';
 
 export const usePeriodHealthSnapshot = (enabled: boolean, period: HealthInsightPeriod) => {
@@ -8,7 +8,7 @@ export const usePeriodHealthSnapshot = (enabled: boolean, period: HealthInsightP
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (!enabled || !healthConnectClient.isNative()) {
+    if (!enabled || !getHealthProvider().isNative()) {
       setPeriodHealth(null);
       return;
     }
@@ -20,12 +20,12 @@ export const usePeriodHealthSnapshot = (enabled: boolean, period: HealthInsightP
     setLoading(true);
     setError(null);
     try {
-      const status = await healthConnectClient.getStatus();
+      const status = await getHealthProvider().getStatus();
       if (!status.permissionsGranted) {
         setPeriodHealth(null);
         return;
       }
-      const snapshot = await healthConnectClient.getSnapshot({ period });
+      const snapshot = await getHealthProvider().getSnapshot({ period });
       setPeriodHealth(snapshot);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not load health data.';

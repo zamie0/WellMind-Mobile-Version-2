@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { scopedStorage } from '@/services/storage/profileStorage';
 import { toast } from 'sonner';
-import { healthConnectClient } from '@/native/health-connect/healthConnectClient';
+import { getHealthProvider } from '@/native/health-connect/provider';
 import type { HealthHistory, HealthInsightPeriod, HealthSnapshot, SmartwatchConnectionState } from '@/native/health-connect/types';
 
 const CONNECTED_KEY = 'wellmind-health-connect-enabled';
@@ -22,12 +22,12 @@ export const useSmartwatchHealth = () => {
   }, [snapshot]);
 
   const loadHistory = useCallback(async () => {
-    if (!healthConnectClient.isNative()) return;
+    if (!getHealthProvider().isNative()) return;
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
 
     setHistoryLoading(true);
     try {
-      const data = await healthConnectClient.getHistory({ days: 14 });
+      const data = await getHealthProvider().getHistory({ days: 14 });
       setHistory(data);
     } catch {
       // History is optional; dashboard still works with today's snapshot.
@@ -38,14 +38,14 @@ export const useSmartwatchHealth = () => {
 
   const refreshSnapshot = useCallback(
     async (period: HealthInsightPeriod = 'day') => {
-      if (!healthConnectClient.isNative()) return;
+      if (!getHealthProvider().isNative()) return;
 
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
         return;
       }
 
       try {
-        const nextSnapshot = await healthConnectClient.getSnapshot({ period });
+        const nextSnapshot = await getHealthProvider().getSnapshot({ period });
         setSnapshot(nextSnapshot);
         setState('connected');
         setMessage(null);
@@ -79,7 +79,7 @@ export const useSmartwatchHealth = () => {
   const checkStatus = useCallback(async () => {
     setState('checking');
     try {
-      const status = await healthConnectClient.getStatus();
+      const status = await getHealthProvider().getStatus();
       setMessage(status.message ?? null);
 
       if (!status.isAvailable) {
@@ -111,12 +111,12 @@ export const useSmartwatchHealth = () => {
   const connect = useCallback(async () => {
     setState('connecting');
     try {
-      let status = await healthConnectClient.getStatus();
+      let status = await getHealthProvider().getStatus();
       setMessage(status.message ?? null);
 
       if (!status.isAvailable) {
         try {
-          await healthConnectClient.installHealthConnect();
+          await getHealthProvider().installHealthConnect();
           setMessage('Install or update Health Connect, then tap Continue again.');
         } catch {
           setMessage('Health Connect is not available. Install it from the Play Store.');
@@ -126,13 +126,13 @@ export const useSmartwatchHealth = () => {
       }
 
       if (!status.permissionsGranted) {
-        status = await healthConnectClient.requestPermissions();
+        status = await getHealthProvider().requestPermissions();
         setMessage(status.message ?? null);
       }
 
       if (!status.permissionsGranted) {
         try {
-          await healthConnectClient.openHealthConnect();
+          await getHealthProvider().openHealthConnect();
         } catch {
           // no-op
         }
@@ -169,7 +169,7 @@ export const useSmartwatchHealth = () => {
   }, [checkStatus]);
 
   useEffect(() => {
-    if (!healthConnectClient.isNative()) return;
+    if (!getHealthProvider().isNative()) return;
 
     const onResume = () => {
       if (document.visibilityState !== 'visible') return;

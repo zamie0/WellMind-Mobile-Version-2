@@ -32,6 +32,12 @@ dependencies {
     implementation project(':capacitor-cordova-android-plugins')
 
     testImplementation "junit:junit:$junitVersion"
+    // Health Connect test doubles (FakeHealthConnectClient). Test classpath only: synthetic
+    // records never ship in the APK or reach a real Health Connect store.
+    testImplementation "androidx.health.connect:connect-testing:1.0.0-alpha04"
+    testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0"
+    // Real org.json for JVM tests (android.jar only contains stubs; Capacitor JSObject extends JSONObject).
+    testImplementation "org.json:json:20240303"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
 }

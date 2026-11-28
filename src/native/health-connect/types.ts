@@ -46,3 +46,23 @@ export interface HealthSnapshotOptions {
 export interface HealthHistoryOptions {
   days?: number;
 }
+
+/**
+ * Abstraction over the native health data source (Android Health Connect). Brand-independent:
+ * any app that writes supported records into Health Connect works. See provider.ts.
+ *
+ * Note the four separate concerns the UI must not conflate:
+ *  - availability   → HealthConnectStatus.isAvailable / sdkStatus (Health Connect installed & supported)
+ *  - permission     → HealthConnectStatus.permissionsGranted
+ *  - data           → snapshot values (0 = no records in the period, NOT "watch disconnected")
+ *  - watch link     → not observable through Health Connect; only inferable from record recency
+ */
+export interface HealthDataProvider {
+  isNative(): boolean;
+  getStatus(): Promise<HealthConnectStatus>;
+  requestPermissions(): Promise<HealthConnectStatus>;
+  getSnapshot(options?: HealthSnapshotOptions): Promise<HealthSnapshot>;
+  getHistory(options?: HealthHistoryOptions): Promise<HealthHistory>;
+  openHealthConnect(): Promise<{ opened: boolean; message?: string }>;
+  installHealthConnect(): Promise<{ opened: boolean; message?: string }>;
+}

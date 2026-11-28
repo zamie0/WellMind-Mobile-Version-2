@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type {
+  HealthDataProvider,
   HealthConnectStatus,
   HealthHistory,
   HealthHistoryOptions,
@@ -21,7 +22,7 @@ const HealthBridge = registerPlugin<HealthBridgePlugin>('HealthBridge', {
   web: () => import('@/native/health-connect/healthBridgeWeb').then((m) => new m.HealthBridgeWeb()),
 });
 
-export const healthConnectClient = {
+export const healthConnectClient: HealthDataProvider = {
   isNative(): boolean {
     return Capacitor.isNativePlatform();
   },

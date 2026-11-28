@@ -11,7 +11,6 @@ import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.aggregate.AggregationResult
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.request.AggregateRequest
-import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.response.ReadRecordsResponse
 import androidx.health.connect.client.time.TimeRangeFilter
 import java.time.Instant
@@ -23,10 +22,11 @@ import kotlin.reflect.KClass
 class HealthConnectRepository(
     private val context: Context,
     private val clientProvider: (Context) -> HealthConnectClient = { HealthConnectClient.getOrCreate(it) },
-) {
+) : HealthRecordSource {
     private val tag = "HealthConnectRepository"
     private val providerPackageName = "com.google.android.apps.healthdata"
     private val client: HealthConnectClient by lazy { clientProvider(context) }
+    private val source: HealthRecordSource by lazy { HealthConnectRecordSource(client) }
 
     val readPermissions: Set<String> by lazy {
         readPermissionsFor { feature -> client.features.getFeatureStatus(feature) }
@@ -74,7 +74,7 @@ class HealthConnectRepository(
 
     suspend fun hasPermissions(permissions: Set<String>): Boolean {
         val granted =
-            runCatching { client.permissionController.getGrantedPermissions() }.getOrElse {
+            runCatching { grantedPermissions() }.getOrElse {
                 Log.e(tag, "hasPermissions failed", it)
                 return false
             }
@@ -99,17 +99,14 @@ class HealthConnectRepository(
         )
     }
 
-    suspend fun readData(
+    override suspend fun grantedPermissions(): Set<String> = source.grantedPermissions()
+
+    override suspend fun readData(
         recordClass: KClass<out Record>,
         startTime: Instant,
         endTime: Instant,
     ): ReadRecordsResponse<out Record> {
         Log.d(tag, "readData: $recordClass, $startTime, $endTime")
-        return client.readRecords(
-            ReadRecordsRequest(
-                recordType = recordClass,
-                timeRangeFilter = TimeRangeFilter.between(startTime, endTime),
-            )
-        )
+        return source.readData(recordClass, startTime, endTime)
     }
 }
